@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import './style.css';
 
 const app = document.querySelector('#app');
@@ -9,8 +10,8 @@ const hint = document.querySelector('#hint');
 const boot = document.querySelector('#boot');
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#020403');
-scene.fog = new THREE.FogExp2('#030605', 0.075);
+scene.background = new THREE.Color('#111616');
+scene.fog = new THREE.FogExp2('#121818', 0.044);
 
 const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 100);
 camera.position.set(0, 2.45, 7.6);
@@ -23,7 +24,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.72;
+renderer.toneMappingExposure = 1.08;
 app.appendChild(renderer.domElement);
 
 const composer = new EffectComposer(renderer);
@@ -48,23 +49,53 @@ const crtPass = new ShaderPass({
       float noise = fract(sin(dot(uv * (time + 1.0), vec2(12.9898, 78.233))) * 43758.5453);
       color *= scan * flicker * (0.75 + vignette * 0.25);
       color += (noise - 0.5) * 0.018;
-      color *= vec3(0.92, 1.04, 0.78);
+      color *= vec3(0.94, 1.01, 0.88);
       gl_FragColor = vec4(color, 1.0);
     }`
 });
 composer.addPass(crtPass);
 
 const materials = [];
-function material(color, roughness = 0.8, emissive = null, intensity = 0) {
-  const mat = new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.05, emissive: emissive || 0x000000, emissiveIntensity: intensity });
+const textures = [];
+function proceduralTexture(baseColor, grainColor, density = 180, grainSize = 1) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const context = canvas.getContext('2d');
+  context.fillStyle = baseColor;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.globalAlpha = 0.16;
+  context.fillStyle = grainColor;
+  for (let index = 0; index < density; index += 1) {
+    const x = Math.random() * canvas.width;
+    const y = Math.random() * canvas.height;
+    const width = (8 + Math.random() * 38) * grainSize;
+    const height = (1 + Math.random() * 3) * grainSize;
+    context.fillRect(x, y, width, height);
+  }
+  context.globalAlpha = 0.08;
+  for (let line = 0; line < 512; line += 4) context.fillRect(0, line, 512, 1);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(2, 2);
+  textures.push(texture);
+  return texture;
+}
+const woodTexture = proceduralTexture('#241b17', '#a16d4c', 360, 1.4);
+const wallTexture = proceduralTexture('#101515', '#66726c', 220, 0.7);
+const plasticTexture = proceduralTexture('#111313', '#69716b', 280, 0.45);
+function material(color, roughness = 0.8, emissive = null, intensity = 0, map = null, metalness = 0.05) {
+  const mat = new THREE.MeshStandardMaterial({ color, map, roughness, metalness, emissive: emissive || 0x000000, emissiveIntensity: intensity });
   materials.push(mat);
   return mat;
 }
-const dark = material('#111311');
-const black = material('#050605', 0.45);
-const wood = material('#191412');
-const green = material('#8fce64', 0.42, '#70ff35', 1.35);
-const red = material('#ff2347', 0.4, '#a00020', 1.5);
+const dark = material('#252a27', 0.82, null, 0, plasticTexture);
+const black = material('#1b1e1d', 0.5, null, 0, plasticTexture, 0.12);
+const wood = material('#3a2920', 0.72, null, 0, woodTexture);
+const green = material('#61765a', 0.58, '#314c2e', 0.45);
+const red = material('#7d2632', 0.48, '#3e0712', 0.7, plasticTexture);
 
 function box(name, size, position, mat, cast = false) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), mat);
@@ -77,8 +108,8 @@ function box(name, size, position, mat, cast = false) {
 }
 
 // Dark room shell and desk: deliberately restrained so the CRT remains the subject.
-box('floor', [14, 0.15, 12], [0, -0.12, 0], material('#070908'), false);
-box('back wall', [14, 8, 0.15], [0, 3.8, -2.7], material('#080b0a'), false);
+box('floor', [14, 0.15, 12], [0, -0.12, 0], material('#1b2422', 0.94, null, 0, wallTexture), false);
+box('back wall', [14, 8, 0.15], [0, 3.8, -2.7], material('#202927', 0.92, null, 0, wallTexture), false);
 box('desk top', [6.8, 0.22, 2.4], [0, 1.05, -0.15], wood, true);
 box('desk front', [6.8, 1.15, 0.18], [0, 0.55, 0.9], dark, true);
 box('left leg', [0.18, 2.1, 2], [-3, 0.0, -0.1], dark, true);
@@ -90,11 +121,11 @@ terminal.name = 'interactive terminal';
 terminal.position.set(0, 2.2, -0.85);
 terminal.rotation.y = -0.025;
 scene.add(terminal);
-const monitorBody = new THREE.Mesh(new THREE.BoxGeometry(3.35, 2.28, 1.05), black);
+const monitorBody = new THREE.Mesh(new RoundedBoxGeometry(3.35, 2.28, 1.05, 5, 0.16), black);
 monitorBody.castShadow = true;
 monitorBody.receiveShadow = true;
 terminal.add(monitorBody);
-const screen = new THREE.Mesh(new THREE.BoxGeometry(2.82, 1.7, 0.06), green);
+const screen = new THREE.Mesh(new RoundedBoxGeometry(2.82, 1.7, 0.06, 4, 0.12), green);
 screen.position.set(0, 0.08, 0.55);
 screen.name = 'CRT screen';
 screen.userData.interactive = true;
@@ -117,15 +148,15 @@ for (let i = 0; i < 12; i += 1) {
   scene.add(key);
 }
 
-const screenLight = new THREE.PointLight('#8dff62', 11, 7, 2);
+const screenLight = new THREE.PointLight('#789d68', 11, 7, 2);
 screenLight.position.set(0, 2.2, 0.2);
 screenLight.castShadow = true;
 screenLight.shadow.mapSize.set(1024, 1024);
 scene.add(screenLight);
-const rim = new THREE.PointLight('#6f1630', 18, 8, 2);
+const rim = new THREE.PointLight('#6f3040', 11, 8, 2);
 rim.position.set(3.8, 2.5, -1.5);
 scene.add(rim);
-const fill = new THREE.HemisphereLight('#17231a', '#030403', 0.35);
+const fill = new THREE.HemisphereLight('#52655a', '#1d2423', 1.05);
 scene.add(fill);
 
 const raycaster = new THREE.Raycaster();
@@ -174,7 +205,7 @@ renderer.setAnimationLoop(() => {
   elapsed += dt;
   crtPass.uniforms.time.value = elapsed;
   terminal.rotation.z = Math.sin(elapsed * 0.55) * 0.003;
-  screenLight.intensity = 10.5 + Math.sin(elapsed * 7) * 0.7;
+  screenLight.intensity = 10.6 + Math.sin(elapsed * 7) * 0.45;
 
   const swayX = pointer.x * 0.16;
   const swayY = pointer.y * 0.08;
@@ -201,5 +232,6 @@ window.destroyIntro = () => {
     if (object.material) (Array.isArray(object.material) ? object.material : [object.material]).forEach((mat) => mat.dispose());
   });
   materials.forEach((mat) => mat.dispose());
+  textures.forEach((texture) => texture.dispose());
   renderer.dispose();
 };
