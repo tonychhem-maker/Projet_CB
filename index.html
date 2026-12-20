@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#020403" />
+    <title>Projet CB — Boot Sequence</title>
+  </head>
+  <body>
+    <main id="app" aria-label="Intro du jeu"></main>
+    <div class="hud">
+      <span class="hud-mark">CB // 001</span>
+      <span id="hint">CLICK THE TERMINAL TO CONNECT</span>
+    </div>
+    <div id="boot" class="boot" aria-hidden="true">
+      <div class="boot-content">
+        <span>NO SIGNAL // SEARCHING...</span>
+        <strong>WELCOME BACK</strong>
+        <span>PRESS ANY KEY TO CONTINUE</span>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

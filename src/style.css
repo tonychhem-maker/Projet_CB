@@ -1,0 +1,16 @@
+:root { color-scheme: dark; font-family: "Courier New", monospace; background: #020403; }
+* { box-sizing: border-box; }
+html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { cursor: default; background: #020403; }
+body.can-connect { cursor: pointer; }
+canvas { display: block; width: 100%; height: 100%; }
+.hud { position: fixed; inset: 0; padding: 28px 32px; pointer-events: none; color: #8ebf70; font-size: 11px; letter-spacing: .18em; text-shadow: 0 0 8px #67ff55; opacity: .7; }
+.hud-mark { position: absolute; top: 28px; left: 32px; }
+#hint { position: absolute; right: 32px; bottom: 28px; }
+.boot { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0; background: rgba(3, 12, 5, .15); mix-blend-mode: screen; }
+.boot.active { opacity: calc(var(--glitch, 0) * 1); }
+.boot-content { display: grid; gap: 20px; text-align: center; color: #b4ff72; text-shadow: 0 0 12px #80ff4e; letter-spacing: .25em; font-size: 12px; transform: skewX(calc(var(--glitch, 0) * -10deg)); }
+.boot-content strong { font-size: clamp(24px, 5vw, 64px); letter-spacing: .12em; }
+body.connecting .hud { animation: hud-flicker .14s steps(2) infinite; }
+body.connecting canvas { filter: saturate(1.4) contrast(1.15); }
+@keyframes hud-flicker { 50% { transform: translateX(4px); opacity: .35; } }
