@@ -63,7 +63,7 @@ function material(color, roughness = 0.8, emissive = null, intensity = 0) {
 const dark = material('#111311');
 const black = material('#050605', 0.45);
 const wood = material('#191412');
-const green = material('#b4ff72', 0.35, '#70ff35', 2.8);
+const green = material('#8fce64', 0.42, '#70ff35', 1.35);
 const red = material('#ff2347', 0.4, '#a00020', 1.5);
 
 function box(name, size, position, mat, cast = false) {
@@ -117,7 +117,7 @@ for (let i = 0; i < 12; i += 1) {
   scene.add(key);
 }
 
-const screenLight = new THREE.PointLight('#8dff62', 22, 7, 2);
+const screenLight = new THREE.PointLight('#8dff62', 11, 7, 2);
 screenLight.position.set(0, 2.2, 0.2);
 screenLight.castShadow = true;
 screenLight.shadow.mapSize.set(1024, 1024);
@@ -174,7 +174,7 @@ renderer.setAnimationLoop(() => {
   elapsed += dt;
   crtPass.uniforms.time.value = elapsed;
   terminal.rotation.z = Math.sin(elapsed * 0.55) * 0.003;
-  screenLight.intensity = 21 + Math.sin(elapsed * 7) * 1.2;
+  screenLight.intensity = 10.5 + Math.sin(elapsed * 7) * 0.7;
 
   const swayX = pointer.x * 0.16;
   const swayY = pointer.y * 0.08;
